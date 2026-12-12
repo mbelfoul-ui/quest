@@ -433,7 +433,7 @@ const BANK=window.MQ_BANK||[];
 const uL=u=>!u.lang||u.lang==='both'?L:u.lang;
 const tx=(u,v)=>v==null?'':(typeof v==='string'||Array.isArray(v))?v:(v[uL(u)]??v.fr??v.en);
 function units(grade,sid){
-  if(sid==='math')return TOP[grade].map(t=>({id:t[0],subj:'math',grade,term:t[4],math:true,strand:t[3],name:()=>T(t[1],t[2])}));
+  if(sid==='math')return (TOP[grade]||[]).map(t=>({id:t[0],subj:'math',grade,term:t[4],math:true,strand:t[3],name:()=>T(t[1],t[2])}));
   return BANK.filter(u=>u.subj===sid&&u.grade===grade).sort((a,b)=>a.term-b.term).map(u=>({id:u.id,subj:sid,grade,term:u.term,bank:u,name:()=>tx(u,u.name)}))}
 const UNIT={};for(const g of ['g5','s1'])for(const s of SUBJ)for(const u of units(g,s.id))UNIT[u.id]=u;
 const tname=id=>UNIT[id]?UNIT[id].name():id;
@@ -459,8 +459,8 @@ function lessonHtml(u){if(!u.math)return tx(u.bank,u.bank.lesson);const id=u.id;
 /* ============ state ============ */
 const KEY='mathquest_v1';
 const newKid=(name,grade,color)=>({name,grade,color,pts:0,mastery:{},units:{},terms:{},days:{},streak:0,best:0,goalDay:'',goal:20,tests:[],badges:[],warm:{},stats:{ans:0,cor:0,maxRun:0}});
-const fresh=()=>({v:2,ts:0,lang:'fr',pin:'',free:false,kids:{bolbol:{...newKid('Bolbol','g5','#f0600f'),pet:'bird'},wisswiss:{...newKid('Wisswiss','s1','#1f6feb'),pet:'owl'}}});
-const migrate=s=>{if(!s||!s.kids||!s.kids.bolbol)return fresh();if(!s.kids.bolbol.pet)s.kids.bolbol.pet='bird';if(s.kids.wisswiss&&!s.kids.wisswiss.pet)s.kids.wisswiss.pet='owl';for(const k of Object.values(s.kids)){k.units=k.units||{};k.terms=k.terms||{};k.tests=(k.tests||[]).map(t=>t.type==='quiz'?{...t,type:'unit',unit:t.topic,subj:'math'}:t)}s.v=2;if(s.free==null)s.free=false;return s};
+const fresh=()=>({v:2,ts:0,lang:'fr',pin:'',free:false,kids:{bolbol:{...newKid('Bolbol','g5','#f0600f'),pet:'bird'},wisswiss:{...newKid('Wisswiss','s1','#1f6feb'),pet:'owl'},mini:{...newKid('Omamy','k','#d6246e'),pet:'fox',goal:10}}});
+const migrate=s=>{if(!s||!s.kids||!s.kids.bolbol)return fresh();if(!s.kids.bolbol.pet)s.kids.bolbol.pet='bird';if(s.kids.wisswiss&&!s.kids.wisswiss.pet)s.kids.wisswiss.pet='owl';if(!s.kids.mini)s.kids.mini={...newKid('Omamy','k','#d6246e'),pet:'fox',goal:10};if(s.kids.mini.name==='Mini')s.kids.mini.name='Omamy';for(const k of Object.values(s.kids)){k.units=k.units||{};k.terms=k.terms||{};k.tests=(k.tests||[]).map(t=>t.type==='quiz'?{...t,type:'unit',unit:t.topic,subj:'math'}:t)}s.v=2;if(s.free==null)s.free=false;return s};
 let S;try{S=migrate(JSON.parse(localStorage.getItem(KEY)))}catch(e){S=fresh()}
 L=S.lang||'fr';
 let docRef=null,saveTimer=null;
@@ -482,7 +482,7 @@ const unlocked=(k,list,i)=>S.free||i===0||ust(k,list[i-1].id).passed;
 const termKey=(sid,g,t)=>`${sid}:${g}:${t}`;
 const termOpen=(k,sid,t)=>S.free||units(k.grade,sid).filter(u=>u.term===t).every(u=>ust(k,u.id).passed);
 function subjProgress(k,sid){const us=units(k.grade,sid);const p=us.filter(u=>ust(k,u.id).passed).length;return {p,n:us.length,pc:us.length?p/us.length*100:0}}
-const BADGES=()=>[
+const BADGES=(k)=>k&&k.grade==='k'?KBADGES():[
  ['first',T('Premier pas','First step'),T('Réussir une première question','Get a first answer right'),k=>k.stats.cor>=1,'1'],
  ['run10',T('En feu','On fire'),T('10 bonnes réponses de suite','10 right answers in a row'),k=>k.stats.maxRun>=10,'10'],
  ['unit1',T('Première unité','First unit'),T('Réussir un test d’unité','Pass a unit test'),k=>Object.values(k.units).some(u=>u.passed),'✓'],
@@ -496,7 +496,7 @@ const BADGES=()=>[
  ['streak7',T('Une semaine complète','Full week'),T('Atteindre l’objectif 7 jours de suite','Reach the daily goal 7 days in a row'),k=>k.best>=7,'7'],
  ['test100',T('Sans faute','Perfect test'),T('Avoir 100 % à un test','Score 100% on a test'),k=>k.tests.some(t=>t.score===t.total),'100'],
  ['warm',T('Calcul éclair','Lightning math'),T('10/10 à l’échauffement','10/10 on the warm-up'),k=>Object.values(k.warm).some(s=>s>=10),'⚡']];
-function checkBadges(){const k=kid();const lv=lvInfo(k.pts).n;if(k.lv&&lv>k.lv){setTimeout(()=>{sfx.lvl();confetti(140)},300);toast(T(`Niveau ${lv} ! `,`Level ${lv}! `)+lvInfo(k.pts).rank)}k.lv=lv;for(const b of BADGES()){if(!k.badges.includes(b[0])&&b[3](k)){k.badges.push(b[0]);toast(T('Nouveau badge : ','New badge: ')+b[1])}}}
+function checkBadges(){const k=kid();const lv=lvInfo(k.pts).n;if(k.lv&&lv>k.lv){setTimeout(()=>{sfx.lvl();confetti(140)},300);toast(T(`Niveau ${lv} ! `,`Level ${lv}! `)+lvInfo(k.pts).rank)}k.lv=lv;for(const b of BADGES(k)){if(!k.badges.includes(b[0])&&b[3](k)){k.badges.push(b[0]);toast(T('Nouveau badge : ','New badge: ')+b[1])}}}
 
 /* ============ UI core ============ */
 const $=s=>document.querySelector(s);
@@ -516,7 +516,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
 $('#brand').onclick=()=>go(cur.kid?'dash':'home');
 const VIEWS={},BIND={};
 const back=(label)=>`<button class="ghost" id="back">${label||T('Retour','Back')}</button>`;
-const gradeName=g=>g==='g5'?T('5<sup>e</sup> année','Grade 5'):T('Secondaire 1','Secondary 1');
+const gradeName=g=>g==='k'?T('Maternelle','Kindergarten'):g==='g5'?T('5<sup>e</sup> année','Grade 5'):T('Secondaire 1','Secondary 1');
 
 /* ---- home ---- */
 const petOf=k=>k.pet||'bird';
@@ -535,7 +535,7 @@ function greet(k){const d=today(),done=k.days[d]||0;if(!k.stats.ans)return T(`Sa
  if(done>=k.goal)return T('Objectif du jour atteint ! Tu es incroyable.','Daily goal done! You’re amazing.');
  if(liveStreak(k)>1)return T(`${liveStreak(k)} jours de suite ! Ne lâche pas la série.`,`${liveStreak(k)} days in a row! Keep the streak alive.`);
  return pick(T([`Content de te revoir, ${k.name} !`,'Prêt·e pour une nouvelle mission ?','Encore '+(k.goal-done)+' questions pour l’objectif du jour.'],[`Good to see you, ${k.name}!`,'Ready for a new mission?',(k.goal-done)+' more questions for today’s goal.']))}
-VIEWS.dash=()=>{const k=kid(),d=today(),done=k.days[d]||0,g=k.goal,rec=recommendFrac(k),lv=lvInfo(k.pts),cu=contUnit(k);const fr=TOP[k.grade].filter(t=>t[3]==='f');const frAvg=fr.reduce((s,t)=>s+mst(k,t[0]).m,0)/fr.length;
+VIEWS.dash=()=>{if(kid().grade==='k')return VIEWS.kdash();const k=kid(),d=today(),done=k.days[d]||0,g=k.goal,rec=recommendFrac(k),lv=lvInfo(k.pts),cu=contUnit(k);const fr=TOP[k.grade].filter(t=>t[3]==='f');const frAvg=fr.reduce((s,t)=>s+mst(k,t[0]).m,0)/fr.length;
  return `<section class="sky bleed">${scene()}<div class="skyin dashin">
  <div class="buddy"><div class="bubble pop">${esc(greet(k))}</div>${kpet(k,done>=g?'cheer':'happy','bob big')}<button class="chipb" id="buddy">${T('Changer mon compagnon','Change my buddy')}</button></div>
  <div class="hud pop"><div class="row" style="gap:14px;flex-wrap:nowrap"><span class="lvbig"><small>${T('niv.','lvl')}</small>${lv.n}</span><div style="flex:1"><b class="rank">${leaf}${lv.rank}</b><div class="xp"><i style="width:${lv.pc}%"></i></div><span class="small mute">${T(`Encore ${lv.need} pts pour le niveau ${lv.n+1}`,`${lv.need} pts to level ${lv.n+1}`)}</span></div></div>
@@ -547,8 +547,8 @@ VIEWS.dash=()=>{const k=kid(),d=today(),done=k.days[d]||0,g=k.goal,rec=recommend
  <div class="worlds">
  <button class="world" data-go="warm" style="--sc:#e8a400"><svg class="sart" viewBox="0 0 160 100"><path d="M92 6L46 58h30l-12 38 52-56H84z" fill="#fff"/></svg><b>${T('Échauffement éclair','Lightning warm-up')}</b><span class="small">${k.warm[d]!=null?T(`Fait : ${k.warm[d]}/10`,`Done: ${k.warm[d]}/10`):T('10 calculs en 3 minutes','10 sums in 3 minutes')}</span></button>
  <button class="world" id="recGo" style="--sc:var(--frac)">${sart('math')}<b>${T('Focus fractions','Fraction focus')} · ${pct(frAvg)}</b><span class="small">${T('Suggestion : ','Try: ')}${T(rec[1],rec[2])}</span></button>
- <button class="world" data-go="badges" style="--sc:#c2417a"><svg class="sart" viewBox="0 0 160 100"><path d="M64 4h32l-6 30H70z" fill="#ffd23f"/><circle cx="80" cy="60" r="30" fill="#fff"/><circle cx="80" cy="60" r="20" fill="#ffd23f"/><path d="M80 46l4 9 10 1-7 7 2 10-9-5-9 5 2-10-7-7 10-1z" fill="#fff"/></svg><b>${T('Badges et progrès','Badges and progress')}</b><span class="small">${k.badges.length}/${BADGES().length} ${T('gagnés','earned')}</span></button></div>`};
-BIND.dash=()=>{const k=kid();app.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>go('subj',{subj:b.dataset.s}));app.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>b.dataset.go==='warm'?startWarm():go(b.dataset.go));$('#recGo').onclick=()=>go('unit',{unit:recommendFrac(kid())[0]});
+ <button class="world" data-go="badges" style="--sc:#c2417a"><svg class="sart" viewBox="0 0 160 100"><path d="M64 4h32l-6 30H70z" fill="#ffd23f"/><circle cx="80" cy="60" r="30" fill="#fff"/><circle cx="80" cy="60" r="20" fill="#ffd23f"/><path d="M80 46l4 9 10 1-7 7 2 10-9-5-9 5 2-10-7-7 10-1z" fill="#fff"/></svg><b>${T('Badges et progrès','Badges and progress')}</b><span class="small">${k.badges.length}/${BADGES(k).length} ${T('gagnés','earned')}</span></button></div>`};
+BIND.dash=()=>{if(kid().grade==='k')return BIND.kdash();const k=kid();app.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>go('subj',{subj:b.dataset.s}));app.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>b.dataset.go==='warm'?startWarm():go(b.dataset.go));$('#recGo').onclick=()=>go('unit',{unit:recommendFrac(kid())[0]});
  $('#buddy').onclick=()=>go('buddy');const c=$('#cont');if(c)c.onclick=()=>{const u=contUnit(k);go('unit',{unit:u.id,subj:u.subj})}};
 
 /* ---- buddy picker ---- */
@@ -730,7 +730,7 @@ BIND.warmres=()=>{$('#again').onclick=startWarm;$('#home').onclick=()=>go('dash'
 
 /* ---- badges & progress ---- */
 VIEWS.badges=()=>{const k=kid();const tot=k.stats.ans?k.stats.cor/k.stats.ans*100:0;return `<div class="top"><h2>${T('Badges et progrès','Badges and progress')}</h2>${back()}</div>
- <div class="grid">${BADGES().map(b=>`<div class="badge ${k.badges.includes(b[0])?'':'off'}">${medal(k.badges.includes(b[0]),b[4])}<div><b>${b[1]}</b><div class="small mute">${b[2]}</div></div></div>`).join('')}</div>
+ <div class="grid">${BADGES(k).map(b=>`<div class="badge ${k.badges.includes(b[0])?'':'off'}">${medal(k.badges.includes(b[0]),b[4])}<div><b>${b[1]}</b><div class="small mute">${b[2]}</div></div></div>`).join('')}</div>
  <h3 style="margin-top:24px">${T('Mes matières','My subjects')}</h3><p class="small mute">${T('Réussite globale','Overall accuracy')} : ${pct(tot)} · ${k.stats.ans} ${T('questions','questions')} · ${T('meilleure série','best streak')} : ${k.best} ${T('jours','days')}</p>
  <div style="display:grid;gap:10px">${subjectsWith(k.grade).map(s=>{const p=subjProgress(k,s.id);return `<div class="row"><span style="flex:1 1 220px"><b>${sname(s)}</b></span><span class="small mute">${p.p}/${p.n} ${T('unités','units')}</span><span class="bar" style="flex:1 1 160px"><i style="width:${p.pc}%;background:${s.col}"></i></span><b style="width:3.5em;text-align:right">${pct(p.pc)}</b></div>`}).join('')}</div>`};
 BIND.badges=()=>{$('#back').onclick=()=>go('dash')};
@@ -741,9 +741,9 @@ VIEWS.pin=()=>`<div class="card pop" style="max-width:460px;margin:40px auto;tex
 BIND.pin=()=>{$('#back').onclick=()=>go('home');$('#pinI').focus();$('#pf').onsubmit=e=>{e.preventDefault();const v=$('#pinI').value.trim();if(!/^\d{4}$/.test(v)){$('#pmsg').innerHTML=`<div class="fb bad">${T('4 chiffres, s’il te plaît.','4 digits, please.')}</div>`;return}
  if(!S.pin){S.pin=v;save();go('parent')}else if(v===S.pin)go('parent');else{$('#pmsg').innerHTML=`<div class="fb bad">${T('NIP incorrect.','Wrong PIN.')}</div>`;$('#pinI').value=''}}};
 function weekCount(k){let n=0,d=today();for(let i=0;i<7;i++){n+=k.days[d]||0;d=dayBefore(d)}return n}
-const ptestName=(k,t)=>t.type==='unit'?(UNIT[t.unit]?UNIT[t.unit].name():t.unit):t.type==='term'?`${sname(subj(t.subj)||SUBJ[0])} · ${T('étape','term')} ${t.term}`:t.type==='frac'?T('Test fractions','Fraction test'):t.type==='mix'?T('Révision mixte','Mixed review'):T('Examen','Exam');
+const ptestName=(k,t)=>t.type==='unit'?(UNIT[t.unit]?UNIT[t.unit].name():t.unit):t.type==='term'?`${sname(subj(t.subj)||SUBJ[0])} · ${T('étape','term')} ${t.term}`:t.type==='frac'?T('Test fractions','Fraction test'):t.type==='mix'?T('Révision mixte','Mixed review'):t.type==='kdefi'?(KTM[t.unit]?KTM[t.unit].fr:'')+' · '+T('défi','challenge'):T('Examen','Exam');
 VIEWS.parent=()=>`<div class="top"><h2>${T('Tableau de bord parent','Parent dashboard')}</h2><button class="ghost" id="back">${T('Quitter','Exit')}</button></div>
- <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,480px),1fr));align-items:start">${Object.entries(S.kids).map(([id,k])=>{const acc=k.stats.ans?k.stats.cor/k.stats.ans*100:0;
+ <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,480px),1fr));align-items:start">${Object.entries(S.kids).map(([id,k])=>{if(k.grade==='k')return parentK(id,k);const acc=k.stats.ans?k.stats.cor/k.stats.ans*100:0;
  const all=subjectsWith(k.grade).flatMap(s=>units(k.grade,s.id));const weak=all.filter(u=>mst(k,u.id).att>=5&&mst(k,u.id).m<50);const failed=all.filter(u=>{const s=ust(k,u.id);return s.best>=0&&!s.passed});
  const days7=[];let d=today();for(let i=0;i<7;i++){days7.unshift([d,k.days[d]||0]);d=dayBefore(d)}const mx=Math.max(k.goal,...days7.map(x=>x[1]));
  return `<div class="card" style="border-color:${k.color}"><div class="row"><span class="pav">${kpet(k,'happy')}</span><div><h3 style="margin:0">${esc(k.name)}</h3><span class="small mute">${gradeName(k.grade)}</span></div></div>
@@ -756,10 +756,7 @@ VIEWS.parent=()=>`<div class="top"><h2>${T('Tableau de bord parent','Parent dash
  ${failed.length?`<div class="fb hint small"><b>${T('Tests d’unité à reprendre','Unit tests to retake')}</b> : ${failed.map(u=>esc(u.name())+' ('+pct(ust(k,u.id).best)+')').join(', ')}</div>`:''}
  <details style="margin-top:12px"><summary><b>${T('Détail de la maîtrise par unité','Mastery by unit')}</b></summary><table><thead><tr><th>${T('Unité','Unit')}</th><th>${T('Essais','Tries')}</th><th>${T('Maîtrise','Mastery')}</th></tr></thead><tbody>${all.map(u=>{const r=mst(k,u.id);return `<tr><td>${u.strand==='f'?'<span class="tag">½</span> ':''}${esc(u.name())}</td><td>${r.att}</td><td>${pct(r.m)}</td></tr>`}).join('')}</tbody></table></details>
  <h3 style="margin-top:16px">${T('Tests récents','Recent tests')}</h3>${k.tests.length?`<table><tbody>${k.tests.slice(-8).reverse().map(t=>`<tr><td>${esc(t.date)}</td><td>${esc(ptestName(k,t))}</td><td><b>${t.score}/${t.total}</b></td></tr>`).join('')}</tbody></table>`:`<p class="small mute">${T('Aucun test.','No tests yet.')}</p>`}
- <h3 style="margin-top:16px">${T('Réglages','Settings')}</h3>
- <div class="row"><label class="small" for="g_${id}">${T('Objectif quotidien','Daily goal')}</label><input id="g_${id}" data-goal="${id}" type="number" min="5" max="100" value="${k.goal}" style="width:90px;font-size:18px"></div>
- <div class="row" style="margin-top:8px"><span class="small">${T('Niveau','Grade')}</span><div class="seg" style="background:var(--line)"><button data-gr="${id}" data-v="g5" class="${k.grade==='g5'?'on':''}" style="color:var(--ink)">${T('5e année','Grade 5')}</button><button data-gr="${id}" data-v="s1" class="${k.grade==='s1'?'on':''}" style="color:var(--ink)">${T('Sec 1','Sec 1')}</button></div></div>
- <div class="row" style="margin-top:8px"><button class="ghost small" data-reset="${id}">${T('Remettre à zéro','Reset progress')}</button></div><div id="rc_${id}"></div></div>`}).join('')}</div>
+ ${kidSettings(id,k)}</div>`}).join('')}</div>
  <div class="card" style="margin-top:16px"><h3>${T('Déblocage des unités','Unit unlocking')}</h3><p class="small">${T('Par défaut, chaque unité se débloque quand le test de l’unité précédente est réussi (70 %), et l’examen d’étape quand toutes les unités de l’étape sont réussies. Chaque étape commence débloquée, pour suivre ce qui se fait en classe.','By default, each unit unlocks when the previous unit test is passed (70%), and the term exam unlocks when every unit in the term is passed. Each term starts unlocked, so the kids can follow what is being taught in class.')}</p>
  <button id="free" class="${S.free?'':'soft'}">${S.free?T('Tout est débloqué — remettre le blocage','Everything unlocked — turn locking back on'):T('Tout débloquer','Unlock everything')}</button></div>
  <div class="card" style="margin-top:16px"><h3>${T('NIP','PIN')}</h3><div class="row"><input id="newpin" class="pin" type="password" inputmode="numeric" maxlength="4" aria-label="${T('nouveau NIP','new PIN')}" style="font-size:22px;width:130px"><button id="setpin">${T('Changer le NIP','Change PIN')}</button></div>
@@ -768,6 +765,7 @@ VIEWS.parent=()=>`<div class="top"><h2>${T('Tableau de bord parent','Parent dash
  <div class="row"><button id="bk">${T('Télécharger une sauvegarde','Download a backup')}</button><button class="soft" id="rs">${T('Restaurer une sauvegarde','Restore a backup')}</button><input type="file" id="rsf" accept=".json,application/json" hidden></div><div id="rsmsg"></div></div>`;
 BIND.parent=()=>{$('#back').onclick=()=>go('home');
  app.querySelectorAll('[data-goal]').forEach(i=>i.onchange=()=>{const v=Math.max(5,Math.min(100,parseInt(i.value)||20));S.kids[i.dataset.goal].goal=v;save();toast(T('Enregistré','Saved'))});
+ app.querySelectorAll('[data-name]').forEach(i=>i.onchange=()=>{const v=i.value.trim().slice(0,20);if(v){S.kids[i.dataset.name].name=v;save();toast(T('Enregistré','Saved'));render()}});
  app.querySelectorAll('[data-gr]').forEach(b=>b.onclick=()=>{S.kids[b.dataset.gr].grade=b.dataset.v;save();render()});
  app.querySelectorAll('[data-reset]').forEach(b=>b.onclick=()=>{const id=b.dataset.reset,box=$('#rc_'+id);box.innerHTML=`<div class="fb bad small">${T('Effacer toute la progression de ','Erase all progress for ')}${esc(S.kids[id].name)} ? ${T('C’est définitif.','This cannot be undone.')} <button id="ry">${T('Oui, effacer','Yes, erase')}</button> <button class="ghost" id="rn">${T('Annuler','Cancel')}</button></div>`;
   $('#ry').onclick=()=>{const k=S.kids[id];S.kids[id]={...newKid(k.name,k.grade,k.color),pet:k.pet};S.kids[id].goal=k.goal;save();render()};$('#rn').onclick=()=>box.innerHTML=''});
@@ -781,6 +779,164 @@ BIND.parent=()=>{$('#back').onclick=()=>go('home');
   $('#rsy').onclick=()=>{const pin=S.pin;S=migrate(d);if(!S.pin)S.pin=pin;L=S.lang||L;save();toast(T('Progression restaurée','Progress restored'));render()}};
  $('#setpin').onclick=()=>{const v=$('#newpin').value.trim();if(/^\d{4}$/.test(v)){S.pin=v;save();toast(T('NIP changé','PIN changed'));$('#newpin').value=''}else toast(T('4 chiffres, s’il te plaît.','4 digits, please.'))}};
 
+/* ============ Petits : French from scratch for a 5-year-old (grade 'k') ============ */
+/* Everything is picture + voice, so she never has to read to play. */
+const SHP={cercle:'<circle cx="50" cy="50" r="42"/>',carre:'<rect x="10" y="10" width="80" height="80" rx="5"/>',triangle:'<path d="M50 6L95 90H5z"/>',rectangle:'<rect x="3" y="24" width="94" height="52" rx="5"/>',etoile:'<path d="M50 3l13.5 30.5 33 3-25 22 7.5 32.5L50 74 21 91l7.5-32.5-25-22 33-3z"/>',coeur:'<path d="M50 92S5 63 5 33a23 23 0 0 1 45-7 23 23 0 0 1 45 7c0 30-45 59-45 59z"/>',ovale:'<ellipse cx="50" cy="50" rx="46" ry="30"/>',losange:'<path d="M50 3l40 47-40 47-40-47z"/>'};
+const KT=[
+ {id:'k_hi',fr:'Bonjour !',en:'Hello!',e:'👋',col:'#f0600f',items:[['bonjour','hello','🌞'],['au revoir','goodbye','👋'],['merci','thank you','🙏'],['oui','yes','👍'],['non','no','👎'],['bonne nuit','good night','🌙'],['je t’aime','I love you','❤️'],['bravo','well done','👏']]},
+ {id:'k_col',fr:'Les couleurs',en:'Colours',e:'🎨',col:'#d6246e',items:[['rouge','red',{c:'#e11d48'}],['bleu','blue',{c:'#2563eb'}],['jaune','yellow',{c:'#facc15'}],['vert','green',{c:'#16a34a'}],['orange','orange',{c:'#f97316'}],['violet','purple',{c:'#8b5cf6'}],['rose','pink',{c:'#f472b6'}],['brun','brown',{c:'#8b5a2b'}],['noir','black',{c:'#161616'}],['blanc','white',{c:'#ffffff'}],['gris','grey',{c:'#9ca3af'}]]},
+ {id:'k_n1',fr:'Les nombres de 1 à 10',en:'Numbers 1 to 10',e:'🔢',col:'#1f6feb',num:1,items:[['un','one',{n:1}],['deux','two',{n:2}],['trois','three',{n:3}],['quatre','four',{n:4}],['cinq','five',{n:5}],['six','six',{n:6}],['sept','seven',{n:7}],['huit','eight',{n:8}],['neuf','nine',{n:9}],['dix','ten',{n:10}]]},
+ {id:'k_ani',fr:'Les animaux',en:'Animals',e:'🐶',col:'#0e8f6e',items:[['le chat','cat','🐱'],['le chien','dog','🐶'],['l’oiseau','bird','🐦'],['le poisson','fish','🐟'],['le lapin','rabbit','🐰'],['la vache','cow','🐮'],['le cheval','horse','🐴'],['le cochon','pig','🐷'],['le canard','duck','🦆'],['l’ours','bear','🐻'],['le lion','lion','🦁'],['la souris','mouse','🐭']]},
+ {id:'k_fam',fr:'La famille',en:'Family',e:'👨‍👩‍👧',col:'#6d4aff',items:[['maman','mom','👩'],['papa','dad','👨'],['le bébé','baby','👶'],['la sœur','sister','👧'],['le frère','brother','👦'],['grand-maman','grandma','👵'],['grand-papa','grandpa','👴'],['la famille','family','👨‍👩‍👧‍👦']]},
+ {id:'k_body',fr:'Mon corps',en:'My body',e:'🙂',col:'#e8590c',items:[['les yeux','eyes','👀'],['le nez','nose','👃'],['la bouche','mouth','👄'],['l’oreille','ear','👂'],['la main','hand','✋'],['le pied','foot','🦶'],['les dents','teeth','🦷'],['le bras','arm','💪'],['la jambe','leg','🦵'],['la langue','tongue','👅']]},
+ {id:'k_food',fr:'Miam ! La nourriture',en:'Yum! Food',e:'🍎',col:'#c2410c',items:[['la pomme','apple','🍎'],['la banane','banana','🍌'],['la fraise','strawberry','🍓'],['l’orange','orange','🍊'],['les raisins','grapes','🍇'],['le pain','bread','🍞'],['le lait','milk','🥛'],['l’eau','water','💧'],['le fromage','cheese','🧀'],['l’œuf','egg','🥚'],['le gâteau','cake','🎂'],['la carotte','carrot','🥕']]},
+ {id:'k_shp',fr:'Les formes',en:'Shapes',e:'⭐',col:'#0891b2',items:[['le cercle','circle',{s:'cercle',c:'#e11d48'}],['le carré','square',{s:'carre',c:'#2563eb'}],['le triangle','triangle',{s:'triangle',c:'#16a34a'}],['le rectangle','rectangle',{s:'rectangle',c:'#f97316'}],['l’étoile','star',{s:'etoile',c:'#eab308'}],['le cœur','heart',{s:'coeur',c:'#ec4899'}],['l’ovale','oval',{s:'ovale',c:'#8b5cf6'}],['le losange','diamond',{s:'losange',c:'#0d9488'}]]},
+ {id:'k_clo',fr:'Mes vêtements',en:'My clothes',e:'🧤',col:'#b7791f',items:[['le chandail','shirt','👕'],['le pantalon','pants','👖'],['la robe','dress','👗'],['la casquette','cap','🧢'],['les bottes','boots','👢'],['les chaussettes','socks','🧦'],['le manteau','coat','🧥'],['les mitaines','mittens','🧤'],['le foulard','scarf','🧣'],['les souliers','shoes','👟']]},
+ {id:'k_home',fr:'À la maison',en:'At home',e:'🏠',col:'#be185d',items:[['la maison','house','🏠'],['le lit','bed','🛏️'],['la chaise','chair','🪑'],['la porte','door','🚪'],['le livre','book','📖'],['le ballon','ball','⚽'],['l’auto','car','🚗'],['le vélo','bike','🚲'],['l’arbre','tree','🌳'],['la fleur','flower','🌸'],['le crayon','pencil','✏️']]},
+ {id:'k_wea',fr:'La météo et les saisons',en:'Weather and seasons',e:'⛄',col:'#2b7bb9',items:[['le soleil','sun','☀️'],['la pluie','rain','🌧️'],['la neige','snow','❄️'],['le nuage','cloud','☁️'],['le vent','wind','🌬️'],['l’hiver','winter','⛄'],['le printemps','spring','🌷'],['l’été','summer','🏖️'],['l’automne','fall','🍂']]},
+ {id:'k_n2',fr:'Les nombres de 11 à 20',en:'Numbers 11 to 20',e:'🎈',col:'#4338ca',num:2,items:[['onze','eleven',{n:11}],['douze','twelve',{n:12}],['treize','thirteen',{n:13}],['quatorze','fourteen',{n:14}],['quinze','fifteen',{n:15}],['seize','sixteen',{n:16}],['dix-sept','seventeen',{n:17}],['dix-huit','eighteen',{n:18}],['dix-neuf','nineteen',{n:19}],['vingt','twenty',{n:20}]]}];
+for(const t of KT)t.items=t.items.map(a=>({fr:a[0],en:a[1],p:a[2]}));
+const KTM=Object.fromEntries(KT.map(t=>[t.id,t]));
+const KDEFI=8;
+const COUNTERS=['🍎','⭐','🐞','🎈','🐟','🌸','🧁','🐥'];
+
+/* ---- voice: built-in iPad voices work offline; Québec French first ---- */
+const VO={fr:null,en:null},canSay='speechSynthesis' in window;
+function pickVoices(){const vs=speechSynthesis.getVoices(),f=l=>vs.find(v=>v.lang.replace('_','-').toLowerCase().startsWith(l));VO.fr=f('fr-ca')||f('fr');VO.en=f('en-ca')||f('en-us')||f('en')}
+if(canSay){pickVoices();speechSynthesis.onvoiceschanged=pickVoices}
+function say(text,lang='fr',o={}){if(!canSay){o.end&&o.end();return}const u=new SpeechSynthesisUtterance(text);u.lang=lang==='fr'?'fr-CA':'en-CA';if(VO[lang])u.voice=VO[lang];u.rate=o.rate||.82;u.pitch=1.05;if(o.start)u.onstart=o.start;if(o.end)u.onend=o.end;if(!o.queue)speechSynthesis.cancel();speechSynthesis.speak(u)}
+const hush=()=>{if(canSay)speechSynthesis.cancel()};
+const ISPK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
+
+/* ---- pictures ---- */
+function kpic(p){if(typeof p==='string')return `<span class="kemo">${p}</span>`;if(p.n!=null)return `<span class="knum">${p.n}</span>`;
+ if(p.s)return `<svg class="kshp" viewBox="0 0 100 100" aria-hidden="true"><g fill="${p.c}" stroke="rgba(0,0,0,.15)" stroke-width="2">${SHP[p.s]}</g></svg>`;return `<span class="kcol" style="background:${p.c}"></span>`}
+const kcount=(n,e)=>`<span class="kcnt ${n>10?'many':''}">${Array.from({length:n},()=>`<i>${e}</i>`).join('')}</span>`;
+const kLearnPic=it=>it.p.n!=null?`<span class="knumwrap">${kpic(it.p)}${kcount(it.p.n,'🍎')}</span>`:kpic(it.p);
+const kstars=(k,t)=>{const b=ust(k,t.id).best;const n=b>=100?3:b>=PASS?2:b>0?1:0;return '★'.repeat(n)+'<span style="opacity:.35">'+'★'.repeat(3-n)+'</span>'};
+const kNext=k=>{const l=k.lastU&&KTM[k.lastU];if(l&&!ust(k,l.id).passed)return l;return KT.find(t=>!ust(k,t.id).passed)||null};
+const kStickers=k=>KT.filter(t=>ust(k,t.id).passed).length;
+const KBADGES=()=>[
+ ['first',T('Première étoile','First star'),T('Réussir une première question','Get a first answer right'),k=>k.stats.cor>=1,'★'],
+ ['klook',T('Toutes les images','All the pictures'),T('Regarder les images de tous les thèmes','Look at the pictures in every theme'),k=>KT.every(t=>ust(k,t.id).les),'12'],
+ ['kstk1',T('Premier autocollant','First sticker'),T('Réussir un premier défi','Pass a first challenge'),k=>kStickers(k)>=1,'1'],
+ ['kstk6',T('Six autocollants','Six stickers'),T('Réussir 6 défis','Pass 6 challenges'),k=>kStickers(k)>=6,'6'],
+ ['kall',T('Album complet','Full album'),T('Réussir tous les défis','Pass every challenge'),k=>kStickers(k)===KT.length,'12'],
+ ['run10',T('En feu','On fire'),T('10 bonnes réponses de suite','10 right answers in a row'),k=>k.stats.maxRun>=10,'10'],
+ ['test100',T('Sans faute','Perfect'),T('8 sur 8 à un défi','8 out of 8 on a challenge'),k=>k.tests.some(t=>t.score===t.total),'8'],
+ ['streak3',T('3 jours de suite','3-day streak'),T('Finir la mission du jour 3 jours de suite','Finish the daily mission 3 days in a row'),k=>k.best>=3,'3'],
+ ['p500',T('500 points','500 points'),T('Gagner 500 points','Earn 500 points'),k=>k.pts>=500,'500']];
+
+/* ---- dashboard ---- */
+function kGreet(k){const done=k.days[today()]||0;if(!k.stats.ans)return T(`Salut ${k.name} ! On apprend le français ensemble ? Touche-moi pour m’entendre !`,`Hi ${k.name}! Let’s learn French together! Tap me to hear me talk!`);
+ if(done>=k.goal)return T('Bravo ! Ta mission du jour est finie.','Well done! Today’s mission is done.');
+ return pick(T([`Coucou ${k.name} !`,'On joue avec les mots ?','Choisis une image !'],[`Hi ${k.name}!`,'Shall we play with words?','Pick a picture!']))}
+VIEWS.kdash=()=>{const k=kid(),d=today(),done=k.days[d]||0,g=k.goal,lv=lvInfo(k.pts),nx=kNext(k),ns=kStickers(k);
+ return `<section class="sky bleed">${scene()}<div class="skyin dashin">
+ <div class="buddy"><div class="bubble pop">${esc(kGreet(k))}</div><button class="petbtn" id="kpet" aria-label="${T('Dire bonjour','Say hello')}">${kpet(k,done>=g?'cheer':'happy','bob big')}</button><button class="chipb" id="buddy">${T('Changer mon compagnon','Change my buddy')}</button></div>
+ <div class="hud pop"><div class="row" style="gap:14px;flex-wrap:nowrap"><span class="lvbig"><small>${T('niv.','lvl')}</small>${lv.n}</span><div style="flex:1"><b class="rank">${leaf}${lv.rank}</b><div class="xp"><i style="width:${lv.pc}%"></i></div></div></div>
+ <div class="stats"><div>${ring(done/g*100,'var(--k)',62,Math.min(done,g)+'')}<span>${T(`sur ${g} aujourd’hui`,`of ${g} today`)}</span></div><div><span class="ico flame">${liveStreak(k)}</span><span>${T('jours de suite','day streak')}</span></div><div><span class="ico gem">${k.pts}</span><span>points</span></div><div><span class="ico med">${ns}</span><span>${T('autocollants','stickers')}</span></div></div></div></div></section>
+ ${nx?`<button class="cont pop" id="cont" style="--sc:${nx.col}"><span class="kemo sm">${nx.e}</span><span><small>${T('On continue !','Let’s keep going!')}</small><b>${nx.fr}</b><small>${nx.en}</small></span><span class="go">Go !</span></button>`:''}
+ <h2 class="sec">${T('Mes thèmes','My themes')}</h2>
+ <div class="ktiles">${KT.map(t=>{const s=ust(k,t.id);return `<button class="ktile" data-kt="${t.id}" style="--sc:${t.col}">${s.passed?'<span class="stk">🏅</span>':''}<span class="kemo">${t.e}</span><b>${t.fr}</b><span class="ken">${t.en}</span><span class="kst">${kstars(k,t)}</span></button>`}).join('')}
+ <button class="ktile" id="album" style="--sc:#c2417a"><span class="kemo">📒</span><b>${T('Mon album','My album')}</b><span class="ken">${ns}/${KT.length} ${T('autocollants','stickers')}</span></button></div>`};
+BIND.kdash=()=>{const k=kid();$('#buddy').onclick=()=>go('buddy');$('#kpet').onclick=()=>{say(`Bonjour ${k.name} !`);const p=$('#kpet svg');if(p){p.classList.remove('jump');void p.offsetWidth;p.classList.add('jump')}};
+ app.querySelectorAll('[data-kt]').forEach(b=>b.onclick=()=>{sfx.tap();go('ktheme',{kt:b.dataset.kt})});$('#album').onclick=()=>go('kalbum');
+ const c=$('#cont');if(c)c.onclick=()=>go('ktheme',{kt:kNext(k).id})};
+
+/* ---- theme page: look, play, challenge ---- */
+VIEWS.ktheme=()=>{const k=kid(),t=KTM[cur.kt],s=ust(k,t.id);k.lastU=t.id;const nx=s.passed?0:!s.les?1:s.prac<PRAC_GOAL?2:3;
+ const tip=s.passed?T('Tu as gagné l’autocollant !','You won the sticker!'):!s.les?T('Regarde d’abord les images !','Look at the pictures first!'):s.prac<PRAC_GOAL?T('On joue ensemble ?','Shall we play together?'):T('Prête pour le défi ?','Ready for the challenge?');
+ const st=(n,ico,title,desc,btn,id,done)=>`<div class="stone kstone ${done?'done':''} ${nx===n?'nx':''}"><span class="kemo">${ico}</span><span class="sn">${done?ICK:n}</span><h3>${title}</h3><p class="small">${desc}</p><button id="${id}" class="${nx===n?'':'soft'}">${btn}</button></div>`;
+ return `<section class="band bleed" style="--sc:${t.col}"><div class="bandin"><div>${back()}<h1><button class="say" id="tsay" aria-label="${T('Écouter','Listen')}">${ISPK}</button> ${t.fr}</h1><p>${t.en} · ${t.items.length} ${T('mots','words')} · <span class="stars">${kstars(k,t)}</span></p></div>
+ <div class="buddy sm"><div class="bubble">${tip}</div>${kpet(k,s.passed?'cheer':'happy','bob')}</div></div></section>
+ <div class="stones" style="--sc:${t.col}">
+ ${st(1,'👀',T('Regarder et écouter','Look and listen'),T('Touche les images pour entendre les mots.','Tap the pictures to hear the words.'),s.les?T('Revoir les images','See them again'):T('Commencer','Start'),'s1',s.les)}
+ ${st(2,'⭐',T('Jouer','Play'),T('Écoute et trouve la bonne image.','Listen and find the right picture.')+`<span class="dots">${Array.from({length:PRAC_GOAL},(_,i)=>`<i class="${i<s.prac?'on':''}"></i>`).join('')}</span>`,T('Jouer','Play'),'s2',s.prac>=PRAC_GOAL)}
+ ${st(3,'🏆',T('Le défi','The challenge'),T(`${KDEFI} questions. Gagne l’autocollant !`,`${KDEFI} questions. Win the sticker!`)+(s.best>=0?' '+T('Meilleur : ','Best: ')+pct(s.best):''),s.passed?T('Refaire le défi','Do it again'):T('Le défi !','Challenge!'),'s3',s.passed)}
+ </div>`};
+BIND.ktheme=()=>{const t=KTM[cur.kt];$('#back').onclick=()=>{hush();go('dash')};$('#tsay').onclick=()=>say(t.fr.replace(/ !$/,''));
+ $('#s1').onclick=()=>go('klearn',{ci:0});$('#s2').onclick=()=>kStart('play');$('#s3').onclick=()=>kStart('defi')};
+
+/* ---- look and listen (picture cards) ---- */
+VIEWS.klearn=()=>{const k=kid(),t=KTM[cur.kt],i=cur.ci,it=t.items[i],last=i===t.items.length-1;if(last&&!ust(k,t.id).les){setU(k,t.id,{les:1});checkBadges();save()}
+ return `<div class="top"><h2 style="margin:0">${t.fr} <span class="small mute">${t.en}</span></h2>${back()}</div>
+ <div class="kprog">${t.items.map((_,j)=>`<i class="${j<=i?'on':''}"></i>`).join('')}</div>
+ <div class="kcard pop" style="--sc:${t.col}"><button class="kbig" id="kpic" aria-label="${T('Écouter','Listen')}">${kLearnPic(it)}</button>
+ <button class="kfr" id="kfr">${ISPK}<span>${esc(it.fr)}</span></button><button class="ken2" id="ken" lang="en">${esc(it.en)}</button></div>
+ <div class="row knav"><button class="soft kar" id="prev" ${i?'':'disabled'} aria-label="${T('Précédent','Previous')}">◀</button>${last?`<button class="kgo" id="kdone">${T('J’ai fini ! On joue ?','Done! Let’s play?')}</button>`:`<button class="kar" id="next" aria-label="${T('Suivant','Next')}">▶</button>`}</div>`};
+BIND.klearn=()=>{const t=KTM[cur.kt],it=t.items[cur.ci];const hear=()=>say(it.fr);
+ $('#back').onclick=()=>{hush();go('ktheme')};$('#kpic').onclick=hear;$('#kfr').onclick=hear;$('#ken').onclick=()=>say(it.en,'en');
+ const p=$('#prev');p.onclick=()=>{cur.ci--;render()};const n=$('#next');if(n)n.onclick=()=>{cur.ci++;render()};const d=$('#kdone');if(d)d.onclick=()=>kStart('play');
+ if(cur.said!==cur.kt+cur.ci){cur.said=cur.kt+cur.ci;hear()}};
+
+/* ---- play and challenge ---- */
+function kMakeQ(t,idx,s){const it=t.items[idx];const types=t.num===1?['hear','hear','count']:['hear','hear','see'];const type=pick(types);
+ const others=shuffle(t.items.filter((_,j)=>j!==idx)).slice(0,2);const opts=shuffle([it,...others]);return {t:it,type,opts,ans:opts.indexOf(it),cnt:pick(COUNTERS)}}
+function kStart(mode){const t=KTM[cur.kt],total=mode==='defi'?KDEFI:10;const s={tid:t.id,mode,total,n:0,res:[],recent:[],q:null};
+ if(mode==='defi')s.order=shuffle(t.items.map((_,i)=>i)).slice(0,KDEFI);cur.ks=s;hush();go('kq')}
+function kNewQ(){const s=cur.ks,t=KTM[s.tid];let idx;if(s.mode==='defi')idx=s.order[s.n%s.order.length];else{let g=0;do{idx=R(0,t.items.length-1)}while(s.recent.includes(idx)&&++g<40);s.recent.push(idx);if(s.recent.length>3)s.recent.shift()}
+ s.q=kMakeQ(t,idx,s);s.tries=0;s.wrong=[];s.done=false;s.mood='happy'}
+function kPrompt(q){if(q.type==='hear')say(q.t.fr);else if(q.type==='count')say('Combien ?');else{const bs=()=>[...app.querySelectorAll('[data-o]')];
+ q.opts.forEach((o,i)=>say(o.fr,'fr',{queue:i>0,start:()=>bs().forEach((b,j)=>b.classList.toggle('hl',j===i)),end:i===q.opts.length-1?()=>bs().forEach(b=>b.classList.remove('hl')):null}))}}
+VIEWS.kq=()=>{const s=cur.ks,t=KTM[s.tid],k=kid();if(!s.q)kNewQ();const q=s.q;
+ const prompt=q.type==='hear'?`<button class="khear" id="hear">${ISPK}<span>${T('Écoute, puis touche la bonne image','Listen, then tap the right picture')}</span></button>`
+  :q.type==='count'?`<div class="kshow">${kcount(q.t.p.n,q.cnt)}</div><p class="kask"><button class="say" id="hear" aria-label="${T('Écouter','Listen')}">${ISPK}</button> Combien ? <span class="mute">${L==='en'?'How many?':''}</span></p>`
+  :`<div class="kshow">${kpic(q.t.p)}</div><p class="kask"><button class="say" id="hear" aria-label="${T('Écouter','Listen')}">${ISPK}</button> ${T('Comment on dit en français ?','How do you say it in French?')}</p>`;
+ const opt=(o,i)=>`<button class="kopt ${q.type==='hear'?'pic':q.type==='count'?'num':'word'} ${s.wrong.includes(i)?'no':''} ${s.done&&i===q.ans?'yes':''}" data-o="${i}" ${s.done||s.wrong.includes(i)?'disabled':''} aria-label="${esc(q.type==='hear'?T('image','picture')+' '+(i+1):o.fr)}">${q.type==='hear'?kpic(o.p):q.type==='count'?`<span class="knum">${o.p.n}</span>`:esc(o.fr)}</button>`;
+ return `<div class="top"><div><h2 style="margin:0">${t.fr}</h2><span class="small mute">${s.mode==='defi'?T('Le défi','The challenge'):T('Jouer','Play')} · ${Math.min(s.n+1,s.total)}/${s.total}</span></div><button class="ghost" id="back">${T('Arrêter','Stop')}</button></div>
+ <div class="kstars">${Array.from({length:s.total},(_,i)=>`<i class="${i<s.res.length?(s.res[i]?'on':'off'):''}">★</i>`).join('')}</div>
+ <div class="card kqcard pop" style="--sc:${t.col}"><span class="qpet">${kpet(k,s.mood,s.mood==='cheer'?'jump':'')}</span>${prompt}<div class="kopts">${q.opts.map(opt).join('')}</div>
+ ${s.done?`<div class="row" style="justify-content:center;margin-top:22px"><button class="kgo" id="knext">${s.n+1<s.total?T('Suivant','Next')+' ▶':T('Fini !','Done!')+' 🎉'}</button></div>`:''}</div>`};
+BIND.kq=()=>{const s=cur.ks,q=s.q;$('#back').onclick=()=>{hush();go(s.mode==='play'&&s.res.length?'kpsum':'ktheme')};$('#hear').onclick=()=>kPrompt(q);
+ if(s.done){$('#knext').onclick=kAdvance;return}
+ app.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>kAnswer(+b.dataset.o));if(!q.said){q.said=1;kPrompt(q)}};
+function kAnswer(i){const s=cur.ks,q=s.q,k=kid(),t=KTM[s.tid];if(s.done)return;const right=q.t.fr;
+ if(i===q.ans){const first=!s.tries;s.done=true;s.mood='cheer';s.res.push(1);sfx.ok();say(`${pick(['Bravo','Super','Oui','Génial','Bien joué'])} ! ${right} !`);
+  if(s.mode==='play'){s.run=(s.run||0)+1;k.stats.maxRun=Math.max(k.stats.maxRun,s.run);k.pts+=first?5:3;record(t.id,true,first);if(s.run%5===0)confetti(50)}
+  render();return}
+ s.tries++;s.wrong.push(i);sfx.bad();s.mood='think';s.run=0;
+ if(s.mode==='play'&&s.wrong.length<q.opts.length-1){say('Essaie encore !');if(q.type==='hear')say(right,'fr',{queue:true});render();return}
+ s.done=true;s.res.push(0);if(s.mode==='play')record(t.id,false,false);say(q.type==='count'?`C’est ${right}.`:`C’est… ${right}.`);render()}
+function kAdvance(){const s=cur.ks;s.n++;if(s.n>=s.total){s.mode==='defi'?kFinish():go('kpsum');return}s.q=null;render()}
+function kFinish(){const s=cur.ks,k=kid(),t=KTM[s.tid];if(s.finished)return;s.finished=true;const score=s.res.reduce((a,b)=>a+b,0),p=Math.round(score/s.total*100);
+ const m={...mst(k,t.id)};m.att+=s.total;m.cor+=score;m.m=Math.round((m.m+(p-m.m)*.4)*10)/10;k.mastery[t.id]=m;
+ const was=ust(k,t.id);s.pass=p>=PASS;s.newSticker=s.pass&&!was.passed;setU(k,t.id,{best:Math.max(was.best,p),passed:was.passed||s.pass});
+ k.pts+=score*10+(s.newSticker?30:0);k.stats.ans+=s.total;k.stats.cor+=score;bumpDay(k,s.total);s.score=score;s.pc=p;
+ k.tests.push({date:today(),type:'kdefi',subj:'kfr',unit:t.id,term:0,score,total:s.total});if(k.tests.length>80)k.tests=k.tests.slice(-80);checkBadges();save();go('kres')}
+VIEWS.kpsum=()=>{const s=cur.ks,k=kid(),t=KTM[s.tid],st=ust(k,t.id),ok=s.res.reduce((a,b)=>a+b,0);
+ return `<div class="card pop kend" style="--sc:${t.col}">${kpet(k,ok>=s.res.length/2?'cheer':'happy','bob mid')}<h2>${T('Bien joué !','Well played!')}</h2><div class="kstars big">${s.res.map(r=>`<i class="${r?'on':'off'}">★</i>`).join('')}</div><p class="big">${ok} / ${s.res.length}</p>
+ <div class="row" style="justify-content:center;margin-top:12px"><button class="kgo" id="again">${T('Encore !','Again!')}</button>${st.prac>=PRAC_GOAL?`<button class="kgo" id="defi" style="--k:#e8a400;--kd:#9a6c00">🏆 ${T('Le défi','The challenge')}</button>`:''}<button class="ghost" id="home">${T('Retour','Back')}</button></div></div>`};
+BIND.kpsum=()=>{const s=cur.ks;$('#again').onclick=()=>kStart('play');const d=$('#defi');if(d)d.onclick=()=>kStart('defi');$('#home').onclick=()=>go('ktheme',{kt:s.tid});
+ const ok=s.res.reduce((a,b)=>a+b,0);if(!s.fx){s.fx=1;say(ok>=s.res.length/2?'Bravo ! Tu as bien joué !':'Bien essayé ! On recommence ?')}};
+VIEWS.kres=()=>{const s=cur.ks,k=kid(),t=KTM[s.tid];
+ return `<div class="card pop kend ${s.pass?'win':''}" style="--sc:${t.col}">${s.pass?`<div class="sticker pop"><span class="kemo">${t.e}</span></div><h2>${s.newSticker?T('Tu as gagné l’autocollant !','You won the sticker!'):T('Encore réussi !','You did it again!')}</h2>`:`${kpet(k,'think','bob mid')}<h2>${T('Presque ! On pratique encore un peu ?','Almost! Shall we practise a bit more?')}</h2>`}
+ <div class="kstars big">${s.res.map(r=>`<i class="${r?'on':'off'}">★</i>`).join('')}</div><p class="big">${s.score} / ${s.total}</p><p class="mute">+${s.score*10+(s.newSticker?30:0)} points</p>
+ <div class="row" style="justify-content:center;margin-top:12px">${s.pass?`<button class="kgo" id="album">📒 ${T('Mon album','My album')}</button><button class="ghost" id="home">${T('Mes thèmes','My themes')}</button>`:`<button class="kgo" id="play">⭐ ${T('Jouer','Play')}</button><button class="soft" id="retry">${T('Refaire le défi','Try again')}</button><button class="ghost" id="home">${T('Retour','Back')}</button>`}</div></div>`};
+BIND.kres=()=>{const s=cur.ks;const a=$('#album');if(a)a.onclick=()=>go('kalbum');const p=$('#play');if(p)p.onclick=()=>kStart('play');const r=$('#retry');if(r)r.onclick=()=>kStart('defi');$('#home').onclick=()=>go(s.pass?'dash':'ktheme',{kt:s.tid});
+ if(!s.fx){s.fx=1;if(s.pass){setTimeout(()=>{sfx.win();confetti(160)},250);say(s.newSticker?'Bravo ! Tu as gagné un autocollant !':'Bravo !')}else{sfx.bad();say('Presque ! On pratique encore un peu ?')}}};
+
+/* ---- sticker album ---- */
+VIEWS.kalbum=()=>{const k=kid();return `<div class="top"><h2 style="margin:0">${T('Mon album d’autocollants','My sticker album')}</h2>${back()}</div>
+ <div class="card"><div class="album">${KT.map(t=>{const on=ust(k,t.id).passed;return `<button class="slot ${on?'':'off'}" data-kt="${t.id}" style="--sc:${t.col}"><span class="sticker"><span class="kemo">${t.e}</span></span><span>${t.fr}</span><span class="small mute">${t.en}</span></button>`}).join('')}</div></div>
+ <h3 style="margin-top:22px">${T('Mes médailles','My medals')}</h3><div class="grid">${KBADGES().map(b=>`<div class="badge ${k.badges.includes(b[0])?'':'off'}">${medal(k.badges.includes(b[0]),b[4])}<div><b>${b[1]}</b><div class="small mute">${b[2]}</div></div></div>`).join('')}</div>`};
+BIND.kalbum=()=>{$('#back').onclick=()=>go('dash');app.querySelectorAll('[data-kt]').forEach(b=>b.onclick=()=>{const t=KTM[b.dataset.kt];if(ust(kid(),t.id).passed)say(t.fr.replace(/ !$/,''));else go('ktheme',{kt:t.id})})};
+
+/* ---- parent: card for the little one, shared settings ---- */
+const gradeSeg=(id,k)=>`<div class="seg" style="background:var(--line)">${[['k',T('Maternelle','Kindergarten')],['g5',T('5e année','Grade 5')],['s1',T('Sec 1','Sec 1')]].map(([v,n])=>`<button data-gr="${id}" data-v="${v}" class="${k.grade===v?'on':''}" style="color:var(--ink)">${n}</button>`).join('')}</div>`;
+const kidSettings=(id,k)=>`<h3 style="margin-top:16px">${T('Réglages','Settings')}</h3>
+ <div class="row"><label class="small" for="n_${id}">${T('Prénom','Name')}</label><input id="n_${id}" data-name="${id}" value="${esc(k.name)}" maxlength="20" autocomplete="off" style="width:170px;font-size:18px"></div>
+ <div class="row" style="margin-top:8px"><label class="small" for="g_${id}">${T('Objectif quotidien','Daily goal')}</label><input id="g_${id}" data-goal="${id}" type="number" min="5" max="100" value="${k.goal}" style="width:90px;font-size:18px"></div>
+ <div class="row" style="margin-top:8px"><span class="small">${T('Niveau','Grade')}</span>${gradeSeg(id,k)}</div>
+ <div class="row" style="margin-top:8px"><button class="ghost small" data-reset="${id}">${T('Remettre à zéro','Reset progress')}</button></div><div id="rc_${id}"></div>`;
+function parentK(id,k){const acc=k.stats.ans?k.stats.cor/k.stats.ans*100:0;const days7=[];let d=today();for(let i=0;i<7;i++){days7.unshift([d,k.days[d]||0]);d=dayBefore(d)}const mx=Math.max(k.goal,...days7.map(x=>x[1]));
+ return `<div class="card" style="border-color:${k.color}"><div class="row"><span class="pav">${kpet(k,'happy')}</span><div><h3 style="margin:0">${esc(k.name)}</h3><span class="small mute">${gradeName(k.grade)} · ${T('le français depuis le début','French from the very start')}</span></div></div>
+ <div class="row" style="gap:22px;margin:14px 0"><div><b class="big" style="font-size:28px">${k.pts}</b><div class="small mute">points</div></div><div><b class="big" style="font-size:28px">${pct(acc)}</b><div class="small mute">${T('réussite','accuracy')}</div></div><div><b class="big" style="font-size:28px">${kStickers(k)}/${KT.length}</b><div class="small mute">${T('autocollants','stickers')}</div></div><div><b class="big" style="font-size:28px">${liveStreak(k)}</b><div class="small mute">${T('jours de suite','day streak')}</div></div></div>
+ <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:6px;align-items:end;height:70px;position:relative;border-bottom:2px solid var(--line)">${days7.map(([dd,n])=>`<div title="${dd}: ${n}" style="height:${Math.max(2,n/mx*100)}%;background:${n>=k.goal?k.color:'var(--line)'};border-radius:6px 6px 0 0"></div>`).join('')}<div style="position:absolute;left:0;right:0;bottom:${k.goal/mx*100}%;border-top:2px dashed var(--mute)"></div></div>
+ <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:6px" class="small mute">${days7.map(([dd])=>`<span style="text-align:center">${dd.slice(8)}</span>`).join('')}</div>
+ <h3 style="margin-top:16px">${T('Par thème','By theme')}</h3><table><thead><tr><th>${T('Thème','Theme')}</th><th>${T('Images','Pictures')}</th><th>${T('Jeu','Play')}</th><th>${T('Défi','Challenge')}</th></tr></thead><tbody>${KT.map(t=>{const s=ust(k,t.id);return `<tr><td>${t.e} <b>${t.fr}</b><br><span class="small mute">${t.en}</span></td><td>${s.les?'✓':'—'}</td><td>${Math.min(s.prac,PRAC_GOAL)}/${PRAC_GOAL}</td><td><span class="chip ${s.passed?'on':s.best>=0?'no':''}">${s.best>=0?pct(s.best):'—'}</span></td></tr>`}).join('')}</tbody></table>
+ <p class="small mute">${T('La voix vient de l’iPad. Pour une voix plus naturelle : Réglages › Accessibilité › Contenu énoncé › Voix › Français (Canada).','The voice comes from the iPad. For a more natural voice: Settings › Accessibility › Spoken Content › Voices › French (Canada).')}</p>
+ ${kidSettings(id,k)}</div>`}
 render();
 
 /* ============ cloud sync (when opened from Claude) ============ */

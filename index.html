@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>MathQuest Québec</title>
-<meta name="claude:search" content="A bilingual French and English study app for a 5th grade and a Secondaire 1 student following the Québec curriculum, covering math (with a strong focus on fractions), French, English, science and technology, social studies, and Québec culture and citizenship. Each subject is split into the three school terms; every unit is a path of lesson, practice with hints and explanations, and a unit test that unlocks the next unit, with a term exam at the end of each term. Looks like a cheerful adventure game: an illustrated Québec landscape with maple trees, a buddy creature each child picks and colours, winding trails of unit stops, maple-themed levels, confetti and sounds on success, plus a PIN-protected parent dashboard.">
+<meta name="claude:search" content="A bilingual French and English study app for a 5th grade student, a Secondaire 1 student and a kindergartener learning French from scratch with pictures and a spoken voice (greetings, colours, numbers, animals, family, body, food, shapes, clothes, home, weather) following the Québec curriculum, covering math (with a strong focus on fractions), French, English, science and technology, social studies, and Québec culture and citizenship. Each subject is split into the three school terms; every unit is a path of lesson, practice with hints and explanations, and a unit test that unlocks the next unit, with a term exam at the end of each term. Looks like a cheerful adventure game: an illustrated Québec landscape with maple trees, a buddy creature each child picks and colours, winding trails of unit stops, maple-themed levels, confetti and sounds on success, plus a PIN-protected parent dashboard.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -201,6 +201,57 @@ details summary{cursor:pointer;min-height:32px}
 .stop.here .node{animation:pulse 1.8s ease-in-out infinite}@keyframes pulse{50%{box-shadow:0 7px 0 color-mix(in srgb,var(--sc) 55%,#000),0 0 0 12px color-mix(in srgb,var(--sc) 25%,transparent)}}
 @keyframes fall{to{transform:translate(var(--d),105vh) rotate(760deg)}}}
 @media(max-width:600px){table{font-size:14px}main{padding:0 12px 60px}.card{padding:16px}.stats .ico,.stats .ring{transform:scale(.85)}}
+/* ===== little ones: French from scratch ===== */
+.kemo{display:inline-block;font-size:64px;line-height:1;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+.cont .kemo{font-size:52px;flex:none;width:76px;text-align:center}.cont small+b+small{opacity:.9}
+.petbtn{background:none;box-shadow:none;padding:0;min-height:0;border-radius:50%}
+.ktiles{display:grid;gap:18px;grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr))}
+.ktile{display:flex;flex-direction:column;align-items:center;gap:2px;background:var(--sc);color:#fff;border-radius:28px;padding:18px 12px 14px;box-shadow:0 7px 0 color-mix(in srgb,var(--sc) 60%,#000);position:relative;min-height:220px;text-align:center}
+.ktile .kemo{font-size:66px;background:rgba(255,255,255,.24);border-radius:50%;width:110px;height:110px;display:grid;place-items:center;margin-bottom:6px}
+.ktile b{font:800 22px/1.1 "Baloo 2"}.ktile .ken{font-weight:700;opacity:.92;font-size:15px}
+.ktile .kst{color:#ffe169;font-size:22px;letter-spacing:2px;line-height:1.2}
+.ktile .stk{position:absolute;top:6px;right:8px;font-size:38px;transform:rotate(14deg)}
+.kprog{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-bottom:6px}.kprog i{width:14px;height:14px;border-radius:50%;background:var(--line)}.kprog i.on{background:var(--k)}
+.kcard{background:var(--card);border:4px solid var(--sc);border-radius:36px;box-shadow:0 9px 0 var(--sc);padding:22px;max-width:560px;margin:10px auto 0;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
+.kbig{background:color-mix(in srgb,var(--sc) 12%,var(--card));box-shadow:none;border-radius:30px;width:100%;min-height:270px;display:grid;place-items:center;padding:16px}
+.kbig .kemo{font-size:min(170px,40vw)}
+.kcol{display:inline-block;width:190px;height:190px;border-radius:50%;border:5px solid color-mix(in srgb,var(--ink) 18%,transparent);box-shadow:inset -14px -14px 0 rgba(0,0,0,.12)}
+.kshp{width:190px;height:190px}
+.knum{font:800 140px/1 "Baloo 2";color:var(--sc)}
+.knumwrap{display:flex;flex-direction:column;align-items:center;gap:10px}.knumwrap .knum{font-size:120px}
+.kcnt{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;max-width:420px}.kcnt i{font-style:normal;font-size:42px;line-height:1}.kcnt.many i{font-size:30px}
+.kfr{background:transparent;box-shadow:none;color:var(--ink);font:800 clamp(38px,8vw,58px)/1.1 "Baloo 2";display:flex;align-items:center;gap:12px;padding:6px 10px}
+.kfr svg{width:42px;height:42px;flex:none;color:var(--sc)}
+.ken2{background:transparent;box-shadow:none;color:var(--mute);font-size:24px;font-weight:700;min-height:40px;padding:2px 12px}
+.knav{justify-content:center;margin-top:22px;gap:20px}
+.kar{font-size:34px;width:100px;height:80px;border-radius:26px}
+.kgo{font-size:23px;padding:14px 28px;min-height:72px;border-radius:26px}
+.say{background:var(--k2);color:var(--ink);box-shadow:none;border-radius:50%;width:58px;height:58px;min-height:0;padding:10px;display:inline-grid;place-items:center;vertical-align:middle;flex:none}
+.say svg{width:34px;height:34px}.band .say{background:rgba(255,255,255,.25);color:#fff}
+.kqcard{text-align:center;max-width:760px;margin:auto;position:relative;padding-top:24px}
+.khear{display:inline-flex;align-items:center;gap:14px;margin:6px auto 22px;font-size:19px;padding:14px 26px 14px 18px;border-radius:999px;--k:var(--sc);--kd:color-mix(in srgb,var(--sc) 60%,#000);max-width:calc(100% - 110px)}
+.khear svg{width:58px;height:58px;flex:none}
+.kshow{display:grid;place-items:center;min-height:170px;margin:0 auto 4px;max-width:calc(100% - 120px)}.kshow .kemo{font-size:130px}.kshow .kcol,.kshow .kshp{width:150px;height:150px}
+.kask{font-size:21px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:12px;margin:6px 0 18px;flex-wrap:wrap}
+.kopts{display:grid;gap:16px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.kopt{background:var(--card);color:var(--ink);border:4px solid var(--line);box-shadow:0 7px 0 var(--line);border-radius:28px;min-height:150px;padding:10px;display:grid;place-items:center;transition:transform .15s,border-color .15s}
+.kopt .kemo{font-size:clamp(60px,13vw,104px)}.kopt .kcol,.kopt .kshp{width:clamp(76px,16vw,120px);height:clamp(76px,16vw,120px)}.kopt .knum{font-size:clamp(60px,13vw,96px)}
+.kopt.word{font:800 clamp(22px,4.4vw,34px)/1.1 "Baloo 2";min-height:118px}
+.kopt.hl{border-color:var(--sc);box-shadow:0 7px 0 var(--sc);transform:translateY(-5px)}
+.kopt:disabled{opacity:1}.kopt.no{opacity:.3;border-color:var(--bad)}
+.kopt.yes{border-color:var(--ok);background:var(--okbg);box-shadow:0 7px 0 var(--ok)}
+@media(max-width:520px){.kopts{gap:10px}.kopt{min-height:118px;border-radius:22px}.kqcard .qpet{width:58px}}
+.kstars{display:flex;gap:4px;justify-content:center;flex-wrap:wrap;margin:0 0 12px;font-size:30px;line-height:1;color:var(--line)}.kstars i{font-style:normal}.kstars i.on{color:var(--star)}.kstars i.off{color:color-mix(in srgb,var(--bad) 35%,var(--line))}
+.kstars.big{font-size:40px;margin:8px 0}
+.kend{max-width:640px;margin:auto;text-align:center}
+.kstone>.kemo{width:84px;height:84px;background:var(--sc);border-radius:24px;display:grid;place-items:center;font-size:46px;margin-bottom:8px}
+.sticker{display:grid;place-items:center;width:150px;height:150px;border-radius:50%;background:#fff;border:6px dashed var(--sc);margin:10px auto;box-shadow:0 8px 0 rgba(0,0,0,.12)}
+.sticker .kemo{font-size:86px}
+.album{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
+.album .slot{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;font-weight:800;background:none;box-shadow:none;color:var(--ink);padding:6px}
+.album .slot .sticker{width:108px;height:108px;margin:0 0 4px}.album .slot .kemo{font-size:60px}
+.album .slot.off .sticker{background:var(--line);border-color:transparent;box-shadow:none}.album .slot.off .kemo{filter:grayscale(1);opacity:.25}
+@media(prefers-reduced-motion:no-preference){.kopt.no{animation:shake .4s}@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}.sticker.pop{animation:pop .7s cubic-bezier(.3,1.6,.6,1)}}
 </style>
 </head>
 <body>
